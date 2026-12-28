@@ -1,0 +1,63 @@
+import { test, expect } from '@playwright/test';
+const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jJ1sAAAAASUVORK5CYII=', 'base64');
+
+test.use({ launchOptions: { channel: 'chrome' } });
+
+test('validation, successful save, generated ID and clear', async ({page}) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto(process.env.APP_URL ?? 'http://127.0.0.1:4200');
+  await expect(page.getByRole('heading', {name:'Profile registration'})).toBeVisible();
+  await expect(page.locator('#occupation option')).toHaveCount(7);
+  await page.getByRole('button',{name:'Save',exact:true}).click();
+  await expect(page.locator('.error')).toHaveCount(8);
+  await page.locator('#email').fill('bad');
+  await page.locator('#phone').fill('abc');
+  await page.locator('#birthDay').fill('31/04/2000');
+  await page.getByRole('button',{name:'Save',exact:true}).click();
+  await expect(page.locator('#email')).toHaveClass(/invalid/);
+  await expect(page.locator('#phone')).toHaveClass(/invalid/);
+  await expect(page.locator('#birthDay')).toHaveClass(/invalid/);
+  await page.locator('#firstName').fill('Example');
+  await page.locator('#lastName').fill('Person');
+  await page.locator('#email').fill('person@example.com');
+  await page.locator('#phone').fill('0812345678');
+  await page.locator('#birthDatePicker').fill('2000-02-29');
+  await expect(page.locator('#birthDay')).toHaveValue('29/02/2000');
+  await page.locator('#occupation').selectOption('Engineer');
+  await page.getByRole('radio',{name:'Female',exact:true}).check();
+  await page.locator('#profile').setInputFiles({name:'profile.png',mimeType:'image/png',buffer:png});
+  const saveResponse = page.waitForResponse(r=>r.url().endsWith('/api/profiles') && r.request().method()==='POST');
+  await page.getByRole('button',{name:'Save',exact:true}).click();
+  const saved = await saveResponse;
+  expect(saved.status()).toBe(201);
+  expect(saved.request().postDataJSON().birthDay).toBe('29/02/2000');
+  const result = await saved.json();
+  await expect(page.getByRole('status')).toContainText('save data success');
+  await expect(page.getByRole('status')).toContainText(String(result.id));
+  await expect(page.locator('.eyebrow')).toHaveText('IT 04-2');
+  for (const field of ['firstName','lastName','email','phone','birthDay','occupation','profile']) {
+    await expect(page.locator('#'+field)).toHaveValue('');
+  }
+  await expect(page.locator('#birthDatePicker')).toHaveValue('');
+  await expect(page.getByRole('radio',{name:'Female',exact:true})).not.toBeChecked();
+  if(process.env.DESKTOP_SCREENSHOT) await page.screenshot({path:process.env.DESKTOP_SCREENSHOT,fullPage:true});
+  await page.locator('#firstName').fill('Draft');
+  await page.locator('#birthDatePicker').fill('2001-04-23');
+  await expect(page.locator('#birthDay')).toHaveValue('23/04/2001');
+  await page.locator('#occupation').selectOption('Student');
+  await page.getByRole('radio',{name:'Male',exact:true}).check();
+  await page.locator('#profile').setInputFiles({name:'profile.png',mimeType:'image/png',buffer:png});
+  await page.getByRole('button',{name:'Clear'}).click();
+  await expect(page.locator('#firstName')).toHaveValue('');
+  await expect(page.locator('#birthDay')).toHaveValue('');
+  await expect(page.locator('#birthDatePicker')).toHaveValue('');
+  await expect(page.locator('#occupation')).toHaveValue('');
+  await expect(page.locator('#profile')).toHaveValue('');
+  await expect(page.getByRole('radio',{name:'Male',exact:true})).not.toBeChecked();
+  await expect(page.getByRole('status')).toHaveCount(0);
+  await page.setViewportSize({width:390,height:844});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect(errors).toEqual([]);
+  if(process.env.SCREENSHOT_PATH) await page.screenshot({path:process.env.SCREENSHOT_PATH,fullPage:true});
+});

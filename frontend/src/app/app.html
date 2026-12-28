@@ -1,0 +1,40 @@
+<main class="shell">
+  <div class="brand"><span class="brand-mark" aria-hidden="true">E</span><span>example.com</span><span class="section">People / Registration</span></div>
+  <article class="card">
+    <header><div class="eyebrow">{{ savedId() !== null ? 'IT 04-2' : 'IT 04-1' }}</div><h1>Profile registration</h1><p>Complete all required fields to create a profile.</p></header>
+    @if (savedId() !== null) {
+      <div class="success" role="status"><span class="check">✓</span><div><strong>save data success</strong><div>Record ID: <strong>{{ savedId() }}</strong></div></div></div>
+    }
+    @if (serverError()) { <p class="alert" role="alert">{{ serverError() }}</p> }
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <fieldset [disabled]="busy()">
+        <div class="grid">
+          <div class="field"><label for="firstName">First Name <span>*</span></label><input id="firstName" autocomplete="given-name" formControlName="firstName" (input)="edit('firstName')" [class.invalid]="invalid('firstName')" maxlength="100">
+            @if (invalid('firstName')) { <small class="error">{{fieldErrors()['firstName'] || 'Please enter your first name.'}}</small> }</div>
+          <div class="field"><label for="lastName">Last Name <span>*</span></label><input id="lastName" autocomplete="family-name" formControlName="lastName" (input)="edit('lastName')" [class.invalid]="invalid('lastName')" maxlength="100">
+            @if (invalid('lastName')) { <small class="error">{{fieldErrors()['lastName'] || 'Please enter your last name.'}}</small> }</div>
+          <div class="field"><label for="email">Email <span>*</span></label><input id="email" type="email" placeholder="name@example.com" autocomplete="email" formControlName="email" (input)="edit('email')" [class.invalid]="invalid('email')">
+            @if (invalid('email')) { <small class="error">{{fieldErrors()['email'] || 'Please provide a valid email.'}}</small> }</div>
+          <div class="field"><label for="phone">Phone <span>*</span></label><input id="phone" type="tel" placeholder="0812345678" autocomplete="tel" formControlName="phone" (input)="edit('phone')" [class.invalid]="invalid('phone')">
+            @if (invalid('phone')) { <small class="error">{{fieldErrors()['phone'] || 'Please provide a valid phone (8–15 digits).'}} </small> }</div>
+          <div class="field"><label for="profile">Profile <span>*</span></label><input #profileFile id="profile" type="file" accept="image/png,image/jpeg,image/webp" (change)="chooseFile($event)" [class.invalid]="invalid('profileBase64') || fileError()">
+            @if (fileError() || invalid('profileBase64')) { <small class="error">{{fileError() || fieldErrors()['profileBase64'] || 'Please select a profile image.'}}</small> } @else { <small>PNG, JPEG or WebP · Max 2 MB</small> }</div>
+          <div class="field"><label for="birthDay">Birth Day <span>*</span></label><div class="date-field">
+            <input id="birthDay" placeholder="DD/MM/YYYY" autocomplete="bday" formControlName="birthDay" (input)="edit('birthDay')" [class.invalid]="invalid('birthDay')" maxlength="10">
+            <span class="calendar-trigger">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 15h2M14 15h2"/></svg>
+              <input id="birthDatePicker" class="calendar-input" type="date" aria-label="Choose birth date" title="Choose birth date" min="0001-01-01" [max]="maxBirthDate" [value]="pickerDate" (click)="openBirthPicker($event)" (change)="chooseBirthDate($event)">
+            </span>
+          </div>
+            @if (invalid('birthDay')) { <small class="error">{{fieldErrors()['birthDay'] || 'Please enter a valid date (DD/MM/YYYY).'}} </small> }</div>
+          <div class="field"><label for="occupation">Occupation <span>*</span></label><select id="occupation" formControlName="occupation" (change)="edit('occupation')" [class.invalid]="invalid('occupation')"><option value="">Select occupation</option>@for (occupation of occupations(); track occupation) {<option [value]="occupation">{{occupation}}</option>}</select>
+            @if (invalid('occupation')) { <small class="error">{{fieldErrors()['occupation'] || 'Please select an occupation.'}}</small> }</div>
+          <div class="field"><span class="label" id="sex-label">Sex <span>*</span></span><div class="radios" role="group" aria-labelledby="sex-label"><label><input type="radio" formControlName="sex" value="Male" (change)="edit('sex')"> Male</label><label><input type="radio" formControlName="sex" value="Female" (change)="edit('sex')"> Female</label></div>
+            @if (invalid('sex')) { <small class="error">{{fieldErrors()['sex'] || 'Please select sex.'}}</small> }</div>
+        </div>
+      </fieldset>
+      <footer><button class="secondary" type="button" (click)="reset()" [disabled]="busy()">Clear</button><button class="primary" type="submit" [disabled]="busy() || reading()">{{busy() ? 'Saving…' : 'Save'}}</button></footer>
+    </form>
+  </article>
+  <p class="note">Example.com · IT 04 · Profile management</p>
+</main>
